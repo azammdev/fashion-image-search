@@ -84,3 +84,9 @@ preprocessing handles a white background.
 formatting, and tests. `uv.lock` pins the environment. `.python-version` selects Python 3.12.
 `.gitignore` excludes datasets, weights, secrets, and caches. `.streamlit/config.toml`
 defines the dark theme.
+
+`Dockerfile` installs the locked runtime environment and starts Streamlit on container
+port 8501 as a non-root user. `.dockerignore` excludes secrets, datasets, checkpoints,
+Git history, and local caches. Mount `/app/data` and `/app/artifacts` for persistent
+training/inference files; the README includes both training and serving commands.
+Linux PyTorch dependencies use the explicit CPU index; native macOS builds retain MPS.

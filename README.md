@@ -22,6 +22,42 @@ uv run streamlit run app.py
 If you already generated the model and catalog, start only the Streamlit command.
 Open the local URL printed in the terminal. To use port 8502, add `--server.port 8502`.
 
+## Docker
+
+Build from the project directory with Docker Desktop or a running Docker engine:
+
+```bash
+docker build -t fashion-image-search:local .
+mkdir -p data artifacts
+docker run --rm -p 127.0.0.1:8502:8501 \
+  --mount type=bind,src="$(pwd)/data",dst=/app/data \
+  --mount type=bind,src="$(pwd)/artifacts",dst=/app/artifacts \
+  fashion-image-search:local
+```
+
+Open <http://localhost:8502>. Stop the existing local dashboard first if that port is in use,
+or change the host port before `:8501`. The image serves Streamlit as a non-root user and
+contains locked runtime dependencies, not datasets or trained weights. Mount your existing
+folders to reuse the trained model. Without artifacts, the app displays setup instructions.
+
+To prepare data and train **inside the container**, using the same persistent folders:
+
+```bash
+docker run --rm \
+  --mount type=bind,src="$(pwd)/data",dst=/app/data \
+  --mount type=bind,src="$(pwd)/artifacts",dst=/app/artifacts \
+  fashion-image-search:local fashion-search all --epochs 5 --device cpu
+```
+
+Initial training downloads Fashion-MNIST. Linux uses CPU-only PyTorch wheels to avoid
+bundling CUDA libraries; the native macOS installation keeps its MPS-capable build.
+The image does not enable GPU acceleration. If Linux bind mounts reject writes, add
+`--user "$(id -u):$(id -g)" -e HOME=/tmp` to the `docker run` command.
+
+`Dockerfile` defines installation, the startup command, and an HTTP health check.
+`.dockerignore` excludes `.env` files, Git history, virtual environments, datasets,
+model artifacts, and caches from the build context. Model training never runs during image build.
+
 ## Using the dashboard
 
 1. Select **Test sample** to try an image from the held-out test partition.
